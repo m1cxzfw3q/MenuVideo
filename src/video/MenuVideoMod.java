@@ -27,6 +27,7 @@ public class MenuVideoMod extends Mod{
     Boolc f1 = b -> {
         MenuRenderer renderer = b && videoPath.exists() && loaded ? new VideoMenuRenderer() : new MenuRenderer();
         if(Reflect.get(Vars.ui.menufrag, "renderer").getClass() != renderer.getClass()){
+            Reflect.<MenuRenderer>get(Vars.ui.menufrag, "renderer").dispose();
             Reflect.set(Vars.ui.menufrag, "renderer", renderer);
         }
     };
