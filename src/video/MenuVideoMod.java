@@ -94,7 +94,7 @@ public class MenuVideoMod extends Mod{
 
         @Override
         public void dispose() {
-            player.dispose();
+            player.stop();
         }
     }
 
