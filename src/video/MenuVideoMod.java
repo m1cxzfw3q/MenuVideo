@@ -64,7 +64,6 @@ public class MenuVideoMod extends Mod{
     public MenuVideoMod() {
         Events.on(EventType.ClientLoadEvent.class, e -> {
             if (!videoPath.exists()) videoPath.mkdirs();
-            Core.audio = new arc.backend.sdl.audio.OpenALSdl3Audio();
             player = VideoPlayerCreator.createVideoPlayer();
             Vars.control.sound = new VideoSoundControl();
             player.setLooping(true);

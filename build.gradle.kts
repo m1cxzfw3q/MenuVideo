@@ -59,15 +59,12 @@ dependencies{
         "libs/arc-video-${arcVideoVersion}.jar",
         "libs/arc-video-android-${arcVideoVersion}.jar",
         "libs/arc-video-desktop-${arcVideoVersion}.jar",
-        "libs/arc-video-sdl-${arcVideoVersion}.jar",
     ))
-    implementation("com.badlogicgames.jlayer:jlayer:1.0.1-gdx")
-    implementation("org.jcraft:jorbis:0.0.17")
-    implementation("org.lwjgl:lwjgl-openal:3.4.2")
 }
 
 tasks.jar{
     archiveFileName.set("${projectName}Desktop.jar")
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 
     from(configurations.runtimeClasspath.map{ files ->
         files.map{ if(it.isDirectory) it else zipTree(it) }
