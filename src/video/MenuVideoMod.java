@@ -75,6 +75,10 @@ public class MenuVideoMod extends Mod{
             f2.run();
             f3.get(Core.settings.getInt("video-volume"));
         });
+        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+            player.pause();
+            player.dispose();
+        }, "menuVideo.shutdownRun"));
     }
 
     private class VideoMenuRenderer extends MenuRenderer {
