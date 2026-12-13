@@ -51,8 +51,6 @@ public class MenuVideoMod extends Mod{
             try {
                 FfMpeg.setLibraryFilePath(Vars.mods.getMod(this.getClass()).file.path());
                 FfMpeg.loadLibraries();
-
-                AdvanceSharedLibraryLoader other = new AdvanceSharedLibraryLoader(Vars.mods.getMod(this.getClass()).file.path());
             } catch (Exception e) {
                 Log.info("e.toString(): " + e);
                 Log.info("e.getMessage(): " + e.getMessage());
