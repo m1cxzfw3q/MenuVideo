@@ -76,6 +76,7 @@ public class MenuVideoMod extends Mod{
             f2.run();
             f3.get(Core.settings.getInt("video-volume"));
         });
+        Events.on(EventType.DisposeEvent.class, e -> player.dispose());
     }
 
     private class VideoMenuRenderer extends MenuRenderer {
