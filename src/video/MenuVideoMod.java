@@ -101,7 +101,9 @@ public class MenuVideoMod extends Mod{
     private static class VideoSoundControl extends SoundControl {
         @Override
         public void update() {
-            if (!Core.settings.getBool("video-enabled")) super.update();
+            if (!Core.settings.getBool("video-enabled") && !Vars.state.isMenu()) {
+                super.update();
+            }
             else {
                 fade = Mathf.clamp(fade - Time.delta / foutTime);
                 if (current != null) {
