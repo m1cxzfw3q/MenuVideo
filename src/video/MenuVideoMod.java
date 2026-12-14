@@ -29,10 +29,9 @@ import mindustry.ui.dialogs.SettingsMenuDialog;
 import java.io.*;
 
 public class MenuVideoMod extends Mod{
-    boolean loaded = false, shouldUpdateRenderer = false;
+    boolean loaded = false;
     Fi videoPath = Vars.dataDirectory.child("video"), curFi;
-    VideoPlayer player;
-    Boolc f1 = b -> shouldUpdateRenderer = true;
+    static VideoPlayer player;
     Runnable f2 = () -> {
         String str = Core.settings.getString("video-path");
         if(str.isEmpty()) return;
@@ -45,6 +44,18 @@ public class MenuVideoMod extends Mod{
             ex.printStackTrace(new PrintWriter(sw));
             Log.warn("[MenuVideo] fail to loading video file: " + sw);
         }
+        playCur();
+    };
+    Boolc f1 = b -> {
+        if(b) {
+            f2.run();
+            playCur();
+        } else player.stop();
+        MenuRenderer renderer = b && videoPath.exists() && loaded ? new VideoMenuRenderer() : new MenuRenderer();
+        if(Reflect.get(Vars.ui.menufrag, "renderer").getClass() != renderer.getClass()){
+            Reflect.<MenuRenderer>get(Vars.ui.menufrag, "renderer").dispose();
+            Reflect.set(Vars.ui.menufrag, "renderer", renderer);
+        }
     };
     Intc f3 = vol -> player.setVolume(vol / 100f);
 
@@ -54,10 +65,7 @@ public class MenuVideoMod extends Mod{
             try {
                 FfMpeg.setLibraryFilePath(Vars.mods.getMod(this.getClass()).file.path());
                 FfMpeg.loadLibraries();
-            } catch (Exception e) {
-                Log.info("e.toString(): " + e);
-                Log.info("e.getMessage(): " + e.getMessage());
-            }
+            } catch (Exception e) {}
             if(!FfMpeg.isLoaded()) throw new RuntimeException("[MenuVideo] fail to loading native library.");
         }
     }
@@ -90,31 +98,10 @@ public class MenuVideoMod extends Mod{
         Events.on(EventType.DisposeEvent.class, e -> player.dispose());
         Events.on(EventType.StateChangeEvent.class, e -> {
             if(player == null) return;
-            if(e.to == GameState.State.menu){
-                try {
-                    player.setLooping(true);
-                    player.play(curFi);
-                } catch (FileNotFoundException ex) {
-                    StringWriter sw = new StringWriter();
-                    ex.printStackTrace(new PrintWriter(sw));
-                    Log.warn("[MenuVideo] fail to loading video file: " + sw);
-                }
-            }else if(player.isPlaying()){
-                player.stop();
-            }
+            if(e.to == GameState.State.menu) playCur();
+            else if(player.isPlaying()) player.stop();
         });
         Core.app.addListener(new ApplicationListener(){
-            @Override
-            public void update() {
-                if(shouldUpdateRenderer && Vars.state.isMenu()) {
-                    MenuRenderer renderer = Core.settings.getBool("video-enabled") && videoPath.exists() && loaded ? new VideoMenuRenderer() : new MenuRenderer();
-                    if(Reflect.get(Vars.ui.menufrag, "renderer").getClass() != renderer.getClass()){
-                        Reflect.<MenuRenderer>get(Vars.ui.menufrag, "renderer").dispose();
-                        Reflect.set(Vars.ui.menufrag, "renderer", renderer);
-                    }
-                    shouldUpdateRenderer = false;
-                }
-            }
             public void pause(){
                 if(player != null) player.pause();
             }
@@ -124,9 +111,23 @@ public class MenuVideoMod extends Mod{
         });
     }
 
-    private class VideoMenuRenderer extends MenuRenderer {
-        public VideoMenuRenderer() {
+    @SuppressWarnings("deprecation")
+    void playCur(){
+        if(!loaded) f2.run();
+        if(!loaded || curFi == null) return;
+        try{
+            player.setLooping(true);
+            player.play(curFi);
+        }catch(FileNotFoundException ex){
+            StringWriter sw = new StringWriter();
+            ex.printStackTrace(new PrintWriter(sw));
+            Log.warn("[MenuVideo] fail to play video: " + sw);
+            Log.warn("[MenuVideo] fail to play video: " + ex);
         }
+    }
+
+    private class VideoMenuRenderer extends MenuRenderer {
+        public VideoMenuRenderer() {}
         @Override
         public void render() {
             if(player.isDisposed() || !loaded) return;
@@ -145,18 +146,16 @@ public class MenuVideoMod extends Mod{
 
     private static class VideoSoundControl extends SoundControl {
         @Override
-        public void update() {
-            if (!Core.settings.getBool("video-enabled") && !Vars.state.isMenu()) {
-                fade = 1f;
+        public void update(){
+            boolean covering = Vars.state.isMenu() && Core.settings.getBool("video-enabled") && player != null && !player.isDisposed() && player.isPlaying();
+            if(!covering){
+                if(fade < 1f) fade = Mathf.clamp(fade + Time.delta / foutTime);
+                else fade = 1f;
                 super.update();
+                return;
             }
-            else {
-                fade = Mathf.clamp(fade - Time.delta / foutTime);
-                if (current != null) {
-                    current.setVolume(fade * volumeMultiplier());
-                }
-                if(fade <= 0.01f)stop();
-            }
+            fade = Mathf.clamp(fade - Time.delta / foutTime);
+            if(current != null) current.setVolume(fade * volumeMultiplier());
         }
     }
 }
