@@ -1,5 +1,6 @@
 package video;
 
+import arc.ApplicationListener;
 import arc.Core;
 import arc.Events;
 import arc.files.Fi;
@@ -14,6 +15,7 @@ import arc.video.VideoPlayer;
 import arc.video.VideoPlayerCreator;
 import mindustry.Vars;
 import mindustry.audio.SoundControl;
+import mindustry.core.GameState;
 import mindustry.game.EventType;
 import mindustry.graphics.MenuRenderer;
 import mindustry.mod.Mod;
@@ -60,6 +62,7 @@ public class MenuVideoMod extends Mod{
         }
     }
 
+    @SuppressWarnings("deprecation")
     public MenuVideoMod() {
         Events.on(EventType.ClientLoadEvent.class, e -> {
             if (!videoPath.exists()) videoPath.mkdirs();
@@ -72,11 +75,28 @@ public class MenuVideoMod extends Mod{
                 tab.sliderPref("video-volume", 100, 0, 100, m -> m + "%", f3);
             });
             Vars.ui.menufrag.addButton("@video-reload", f2);
-            f1.get(Core.settings.getBool("video-enabled"));
             f2.run();
+            f1.get(Core.settings.getBool("video-enabled"));
             f3.get(Core.settings.getInt("video-volume"));
         });
         Events.on(EventType.DisposeEvent.class, e -> player.dispose());
+        Events.on(EventType.StateChangeEvent.class, e -> {
+            if(player == null) return;
+            if(e.to == GameState.State.menu){
+                player.setLooping(true);
+                player.play();
+            }else if(player.isPlaying()){
+                player.stop();
+            }
+        });
+        Core.app.addListener(new ApplicationListener(){
+            public void pause(){
+                if(player != null) player.pause();
+            }
+            public void resume(){
+                if(player != null && Vars.state.isMenu() && Core.settings.getBool("video-enabled")) player.resume();
+            }
+        });
     }
 
     private class VideoMenuRenderer extends MenuRenderer {
@@ -84,11 +104,7 @@ public class MenuVideoMod extends Mod{
         }
         @Override
         public void render() {
-            if(player.isDisposed() || isDisposed() || !loaded) return;
-            if(!player.isPlaying()) {
-                player.setLooping(true);
-                player.play();
-            }
+            if(player.isDisposed() || !loaded) return;
             player.update();
             TextureRegion tex = new TextureRegion(player.getTexture());
             Draw.rect(tex, Core.graphics.getWidth() / 2f, Core.graphics.getHeight() / 2f, Core.graphics.getWidth(), Core.graphics.getHeight());
