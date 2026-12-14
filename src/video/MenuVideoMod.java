@@ -97,13 +97,19 @@ public class MenuVideoMod extends Mod{
             else if(player.isPlaying()) player.stop();
         });
         Core.app.addListener(new ApplicationListener(){
+            @Override
+            public void update() {
+                if(Vars.ui.planet.isShown()) player.pause();
+            }
+            @Override
             public void pause(){
                 if(player != null) player.pause();
-                if(!Vars.ui.planet.isShown() && Vars.state.isMenu()) shouldStop = false;
+                if(!Vars.ui.planet.isShown() && Vars.state.isMenu()) shouldStop = true;
             }
+            @Override
             public void resume(){
                 if(player != null && Vars.state.isMenu() && Core.settings.getBool("video-enabled")) player.resume();
-                if(!shouldStop) shouldStop = true;
+                if(shouldStop) shouldStop = false;
             }
         });
     }
