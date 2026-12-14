@@ -124,7 +124,7 @@ public class MenuVideoMod extends Mod{
         }
         @Override
         public void render() {
-            if(player.isDisposed() || !loaded) return;
+            if(player.isDisposed() || isDisposed() || !loaded) return;
             player.update();
             TextureRegion tex = new TextureRegion(player.getTexture());
             Draw.rect(tex, Core.graphics.getWidth() / 2f, Core.graphics.getHeight() / 2f, Core.graphics.getWidth(), Core.graphics.getHeight());
