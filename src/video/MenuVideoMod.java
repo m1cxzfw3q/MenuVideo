@@ -32,6 +32,27 @@ public class MenuVideoMod extends Mod{
     boolean loaded = false;
     Fi videoPath = Vars.dataDirectory.child("video"), curFi;
     VideoPlayer player;
+    Boolc f1 = b -> {
+        MenuRenderer renderer = b && videoPath.exists() && loaded ? new VideoMenuRenderer() : new MenuRenderer();
+        if(Reflect.get(Vars.ui.menufrag, "renderer").getClass() != renderer.getClass()){
+            Reflect.<MenuRenderer>get(Vars.ui.menufrag, "renderer").dispose();
+            Reflect.set(Vars.ui.menufrag, "renderer", renderer);
+        }
+    };
+    Runnable f2 = () -> {
+        String str = Core.settings.getString("video-path");
+        if(str.isEmpty()) return;
+        Fi file = videoPath.child(str);
+        try {
+            loaded = player.load(file);
+            curFi = file;
+        } catch (FileNotFoundException ex) {
+            StringWriter sw = new StringWriter();
+            ex.printStackTrace(new PrintWriter(sw));
+            Log.warn("[MenuVideo] fail to loading video file: " + sw);
+        }
+    };
+    Intc f3 = vol -> player.setVolume(vol / 100f);
 
     @Override
     public void init() {
@@ -50,29 +71,6 @@ public class MenuVideoMod extends Mod{
     @SuppressWarnings("deprecation")
     public MenuVideoMod() {
         Events.on(EventType.ClientLoadEvent.class, e -> {
-            Boolc f1 = b -> {
-                MenuRenderer renderer = b && videoPath.exists() && loaded ? new VideoMenuRenderer() : new MenuRenderer();
-                if(Reflect.get(Vars.ui.menufrag, "renderer").getClass() != renderer.getClass()){
-                    Reflect.<MenuRenderer>get(Vars.ui.menufrag, "renderer").dispose();
-                    Reflect.set(Vars.ui.menufrag, "renderer", renderer);
-                }
-            };
-            Runnable f2 = () -> {
-                String str = Core.settings.getString("video-path");
-                if(str.isEmpty()) return;
-                Fi file = videoPath.child(Core.settings.getString("video-path"));
-                try {
-                    loaded = player.load(file);
-                    curFi = file;
-                } catch (FileNotFoundException ex) {
-                    StringWriter sw = new StringWriter();
-                    PrintWriter pw = new PrintWriter(sw);
-                    ex.printStackTrace(pw);
-                    Log.warn("[MenuVideo] fail to loading video file: " + sw);
-                }
-            };
-            Intc f3 = vol -> player.setVolume(vol / 100f);
-
             if (!videoPath.exists()) videoPath.mkdirs();
             player = VideoPlayerCreator.createVideoPlayer();
             Vars.control.sound = new VideoSoundControl();
@@ -103,7 +101,9 @@ public class MenuVideoMod extends Mod{
                     player.setLooping(true);
                     player.play(curFi);
                 } catch (FileNotFoundException ex) {
-                    throw new RuntimeException(ex);
+                    StringWriter sw = new StringWriter();
+                    ex.printStackTrace(new PrintWriter(sw));
+                    Log.warn("[MenuVideo] fail to loading video file: " + sw);
                 }
             }else if(player.isPlaying()){
                 player.pause();
@@ -124,7 +124,7 @@ public class MenuVideoMod extends Mod{
         }
         @Override
         public void render() {
-            if(player.isDisposed() || isDisposed() || !loaded) return;
+            if(player.isDisposed() || player.getTexture() == null || !loaded) return;
             player.update();
             TextureRegion tex = new TextureRegion(player.getTexture());
             Draw.rect(tex, Core.graphics.getWidth() / 2f, Core.graphics.getHeight() / 2f, Core.graphics.getWidth(), Core.graphics.getHeight());
