@@ -142,6 +142,7 @@ public class MenuVideoMod extends Mod{
         @Override
         public void update() {
             if (!Core.settings.getBool("video-enabled") && !Vars.state.isMenu()) {
+                fade = 1f;
                 super.update();
             }
             else {
