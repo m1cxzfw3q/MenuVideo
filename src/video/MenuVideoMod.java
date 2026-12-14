@@ -27,6 +27,7 @@ import java.io.*;
 
 public class MenuVideoMod extends Mod{
     boolean loaded = false;
+    static boolean shouldStop = false;
     Fi videoPath = Vars.dataDirectory.child("video"), curFi;
     static VideoPlayer player;
     Runnable f2 = () -> {
@@ -98,9 +99,11 @@ public class MenuVideoMod extends Mod{
         Core.app.addListener(new ApplicationListener(){
             public void pause(){
                 if(player != null) player.pause();
+                if(!Vars.ui.planet.isShown() && Vars.state.isMenu()) shouldStop = false;
             }
             public void resume(){
                 if(player != null && Vars.state.isMenu() && Core.settings.getBool("video-enabled")) player.resume();
+                if(!shouldStop) shouldStop = true;
             }
         });
     }
@@ -123,7 +126,7 @@ public class MenuVideoMod extends Mod{
         public VideoMenuRenderer() {}
         @Override
         public void render() {
-            if(player.isDisposed() || !loaded) return;
+            if(player.isDisposed() || !loaded || Vars.ui.planet.isShown()) return;
             player.update();
             if(player.getTexture() == null) return;
             TextureRegion tex = new TextureRegion(player.getTexture());
@@ -140,7 +143,8 @@ public class MenuVideoMod extends Mod{
     private static class VideoSoundControl extends SoundControl {
         @Override
         public void update(){
-            boolean covering = Vars.state.isMenu() && !Vars.ui.planet.isShown() && Core.settings.getBool("video-enabled") && player != null && !player.isDisposed() && player.isPlaying();
+            boolean covering = Vars.state.isMenu() && !Vars.ui.planet.isShown() && shouldStop && Core.settings.getBool("video-enabled")
+                    && player != null && !player.isDisposed() && player.isPlaying();
             if(!covering){
                 super.update();
                 return;
