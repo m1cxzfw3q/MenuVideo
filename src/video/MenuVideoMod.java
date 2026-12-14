@@ -116,7 +116,6 @@ public class MenuVideoMod extends Mod{
             StringWriter sw = new StringWriter();
             ex.printStackTrace(new PrintWriter(sw));
             Log.warn("[MenuVideo] fail to play video: " + sw);
-            Log.warn("[MenuVideo] fail to play video: " + ex);
         }
     }
 
