@@ -140,10 +140,8 @@ public class MenuVideoMod extends Mod{
     private static class VideoSoundControl extends SoundControl {
         @Override
         public void update(){
-            boolean covering = Vars.state.isMenu() && Core.settings.getBool("video-enabled") && player != null && !player.isDisposed() && player.isPlaying();
+            boolean covering = Vars.state.isMenu() && !Vars.ui.planet.isShown() && Core.settings.getBool("video-enabled") && player != null && !player.isDisposed() && player.isPlaying();
             if(!covering){
-                if(fade < 1f) fade = Mathf.clamp(fade + Time.delta / foutTime);
-                else fade = 1f;
                 super.update();
                 return;
             }
