@@ -86,12 +86,12 @@ public class MenuVideoMod extends Mod{
                     @Override
                     public void add(SettingsMenuDialog.SettingsTable table) {
                         this.addDesc(table.add(Elem.newButton(name, f2)).minWidth(Math.min(330f, Core.graphics.getWidth() / 1.2f / Scl.scl(1f))).fillX().height(45f).left().padTop(7f).get());
-                        f2.run();
                         table.row();
                     }
                 });
                 tab.rebuild();
             });
+            f2.run();
             f1.get(Core.settings.getBool("video-enabled"));
             f3.get(Core.settings.getInt("video-volume"));
         });
