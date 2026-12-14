@@ -106,7 +106,7 @@ public class MenuVideoMod extends Mod{
                     Log.warn("[MenuVideo] fail to loading video file: " + sw);
                 }
             }else if(player.isPlaying()){
-                player.pause();
+                player.stop();
             }
         });
         Core.app.addListener(new ApplicationListener(){
@@ -124,8 +124,9 @@ public class MenuVideoMod extends Mod{
         }
         @Override
         public void render() {
-            if(player.isDisposed() || player.getTexture() == null || !loaded) return;
+            if(player.isDisposed() || !loaded) return;
             player.update();
+            if(player.getTexture() == null) return;
             TextureRegion tex = new TextureRegion(player.getTexture());
             Draw.rect(tex, Core.graphics.getWidth() / 2f, Core.graphics.getHeight() / 2f, Core.graphics.getWidth(), Core.graphics.getHeight());
             Draw.flush();
