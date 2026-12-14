@@ -29,16 +29,10 @@ import mindustry.ui.dialogs.SettingsMenuDialog;
 import java.io.*;
 
 public class MenuVideoMod extends Mod{
-    boolean loaded = false;
+    boolean loaded = false, shouldUpdateRenderer = false;
     Fi videoPath = Vars.dataDirectory.child("video"), curFi;
     VideoPlayer player;
-    Boolc f1 = b -> {
-        MenuRenderer renderer = b && videoPath.exists() && loaded ? new VideoMenuRenderer() : new MenuRenderer();
-        if(Reflect.get(Vars.ui.menufrag, "renderer").getClass() != renderer.getClass()){
-            Reflect.<MenuRenderer>get(Vars.ui.menufrag, "renderer").dispose();
-            Reflect.set(Vars.ui.menufrag, "renderer", renderer);
-        }
-    };
+    Boolc f1 = b -> shouldUpdateRenderer = true;
     Runnable f2 = () -> {
         String str = Core.settings.getString("video-path");
         if(str.isEmpty()) return;
@@ -110,6 +104,17 @@ public class MenuVideoMod extends Mod{
             }
         });
         Core.app.addListener(new ApplicationListener(){
+            @Override
+            public void update() {
+                if(shouldUpdateRenderer && Vars.state.isMenu()) {
+                    MenuRenderer renderer = Core.settings.getBool("video-enabled") && videoPath.exists() && loaded ? new VideoMenuRenderer() : new MenuRenderer();
+                    if(Reflect.get(Vars.ui.menufrag, "renderer").getClass() != renderer.getClass()){
+                        Reflect.<MenuRenderer>get(Vars.ui.menufrag, "renderer").dispose();
+                        Reflect.set(Vars.ui.menufrag, "renderer", renderer);
+                    }
+                    shouldUpdateRenderer = false;
+                }
+            }
             public void pause(){
                 if(player != null) player.pause();
             }
