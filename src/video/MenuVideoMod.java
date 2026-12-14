@@ -5,10 +5,15 @@ import arc.Core;
 import arc.Events;
 import arc.files.Fi;
 import arc.func.Boolc;
+import arc.func.Cons;
 import arc.func.Intc;
 import arc.graphics.g2d.Draw;
 import arc.graphics.g2d.TextureRegion;
 import arc.math.Mathf;
+import arc.scene.style.Drawable;
+import arc.scene.ui.Button;
+import arc.scene.ui.layout.Scl;
+import arc.scene.utils.Elem;
 import arc.util.*;
 import arc.video.FfMpeg;
 import arc.video.VideoPlayer;
@@ -19,34 +24,14 @@ import mindustry.core.GameState;
 import mindustry.game.EventType;
 import mindustry.graphics.MenuRenderer;
 import mindustry.mod.Mod;
+import mindustry.ui.dialogs.SettingsMenuDialog;
 
 import java.io.*;
 
 public class MenuVideoMod extends Mod{
     boolean loaded = false;
-    Fi videoPath = Vars.dataDirectory.child("video");
+    Fi videoPath = Vars.dataDirectory.child("video"), curFi;
     VideoPlayer player;
-    Boolc f1 = b -> {
-        MenuRenderer renderer = b && videoPath.exists() && loaded ? new VideoMenuRenderer() : new MenuRenderer();
-        if(Reflect.get(Vars.ui.menufrag, "renderer").getClass() != renderer.getClass()){
-            Reflect.<MenuRenderer>get(Vars.ui.menufrag, "renderer").dispose();
-            Reflect.set(Vars.ui.menufrag, "renderer", renderer);
-        }
-    };
-    Runnable f2 = () -> {
-        String str = Core.settings.getString("video-path");
-        if(str.isEmpty()) return;
-        Fi file = videoPath.child(Core.settings.getString("video-path"));
-        try {
-            loaded = player.load(file);
-        } catch (FileNotFoundException e) {
-            StringWriter sw = new StringWriter();
-            PrintWriter pw = new PrintWriter(sw);
-            e.printStackTrace(pw);
-            Log.warn("[MenuVideo] fail to loading video file: " + sw);
-        }
-    };
-    Intc f3 = vol -> player.setVolume(vol / 100f);
 
     @Override
     public void init() {
@@ -65,6 +50,29 @@ public class MenuVideoMod extends Mod{
     @SuppressWarnings("deprecation")
     public MenuVideoMod() {
         Events.on(EventType.ClientLoadEvent.class, e -> {
+            Boolc f1 = b -> {
+                MenuRenderer renderer = b && videoPath.exists() && loaded ? new VideoMenuRenderer() : new MenuRenderer();
+                if(Reflect.get(Vars.ui.menufrag, "renderer").getClass() != renderer.getClass()){
+                    Reflect.<MenuRenderer>get(Vars.ui.menufrag, "renderer").dispose();
+                    Reflect.set(Vars.ui.menufrag, "renderer", renderer);
+                }
+            };
+            Runnable f2 = () -> {
+                String str = Core.settings.getString("video-path");
+                if(str.isEmpty()) return;
+                Fi file = videoPath.child(Core.settings.getString("video-path"));
+                try {
+                    loaded = player.load(file);
+                    curFi = file;
+                } catch (FileNotFoundException ex) {
+                    StringWriter sw = new StringWriter();
+                    PrintWriter pw = new PrintWriter(sw);
+                    ex.printStackTrace(pw);
+                    Log.warn("[MenuVideo] fail to loading video file: " + sw);
+                }
+            };
+            Intc f3 = vol -> player.setVolume(vol / 100f);
+
             if (!videoPath.exists()) videoPath.mkdirs();
             player = VideoPlayerCreator.createVideoPlayer();
             Vars.control.sound = new VideoSoundControl();
@@ -73,9 +81,17 @@ public class MenuVideoMod extends Mod{
                 tab.checkPref("video-enabled", false, f1);
                 tab.textPref("video-path", "");
                 tab.sliderPref("video-volume", 100, 0, 100, m -> m + "%", f3);
+
+                tab.getSettings().add(new SettingsMenuDialog.SettingsTable.Setting("video-reload") {
+                    @Override
+                    public void add(SettingsMenuDialog.SettingsTable table) {
+                        this.addDesc(table.add(Elem.newButton(name, f2)).minWidth(Math.min(330f, Core.graphics.getWidth() / 1.2f / Scl.scl(1f))).fillX().height(45f).left().padTop(7f).get());
+                        f2.run();
+                        table.row();
+                    }
+                });
+                tab.rebuild();
             });
-            Vars.ui.menufrag.addButton("@video-reload", f2);
-            f2.run();
             f1.get(Core.settings.getBool("video-enabled"));
             f3.get(Core.settings.getInt("video-volume"));
         });
@@ -83,10 +99,14 @@ public class MenuVideoMod extends Mod{
         Events.on(EventType.StateChangeEvent.class, e -> {
             if(player == null) return;
             if(e.to == GameState.State.menu){
-                player.setLooping(true);
-                player.play();
+                try {
+                    player.setLooping(true);
+                    player.play(curFi);
+                } catch (FileNotFoundException ex) {
+                    throw new RuntimeException(ex);
+                }
             }else if(player.isPlaying()){
-                player.stop();
+                player.pause();
             }
         });
         Core.app.addListener(new ApplicationListener(){
