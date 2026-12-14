@@ -83,7 +83,7 @@ public class MenuVideoMod extends Mod{
                 tab.getSettings().add(new SettingsMenuDialog.SettingsTable.Setting("video-reload") {
                     @Override
                     public void add(SettingsMenuDialog.SettingsTable table) {
-                        this.addDesc(table.add(Elem.newButton(name, f2)).minWidth(Math.min(330f, Core.graphics.getWidth() / 1.2f / Scl.scl(1f))).fillX().height(45f).left().padTop(7f).get());
+                        this.addDesc(table.add(Elem.newButton(title, f2)).minWidth(Math.min(330f, Core.graphics.getWidth() / 1.2f / Scl.scl(1f))).fillX().height(45f).left().padTop(7f).get());
                         table.row();
                     }
                 });
