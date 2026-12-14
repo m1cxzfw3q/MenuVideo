@@ -5,13 +5,10 @@ import arc.Core;
 import arc.Events;
 import arc.files.Fi;
 import arc.func.Boolc;
-import arc.func.Cons;
 import arc.func.Intc;
 import arc.graphics.g2d.Draw;
 import arc.graphics.g2d.TextureRegion;
 import arc.math.Mathf;
-import arc.scene.style.Drawable;
-import arc.scene.ui.Button;
 import arc.scene.ui.layout.Scl;
 import arc.scene.utils.Elem;
 import arc.util.*;
@@ -47,10 +44,7 @@ public class MenuVideoMod extends Mod{
         playCur();
     };
     Boolc f1 = b -> {
-        if(b) {
-            f2.run();
-            playCur();
-        } else player.stop();
+        if(b) f2.run(); else player.stop();
         MenuRenderer renderer = b && videoPath.exists() && loaded ? new VideoMenuRenderer() : new MenuRenderer();
         if(Reflect.get(Vars.ui.menufrag, "renderer").getClass() != renderer.getClass()){
             Reflect.<MenuRenderer>get(Vars.ui.menufrag, "renderer").dispose();
@@ -65,7 +59,7 @@ public class MenuVideoMod extends Mod{
             try {
                 FfMpeg.setLibraryFilePath(Vars.mods.getMod(this.getClass()).file.path());
                 FfMpeg.loadLibraries();
-            } catch (Exception e) {}
+            } catch (Exception ignored) {}
             if(!FfMpeg.isLoaded()) throw new RuntimeException("[MenuVideo] fail to loading native library.");
         }
     }
