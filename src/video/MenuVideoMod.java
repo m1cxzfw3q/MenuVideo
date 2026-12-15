@@ -42,7 +42,7 @@ public class MenuVideoMod extends Mod{
     static VideoPlayer player;
     Runnable f2 = () -> {
         String str = Core.settings.getString("video-path");
-        if(str.isEmpty()) return;
+        if(str == null || str.isEmpty()) return;
         Fi file = videoPath.child(str);
         try {
             loaded = player.load(file);
