@@ -76,17 +76,8 @@ public class MenuVideoMod extends Mod{
                 tab.checkPref("video-enabled", false, f1);
                 tab.textPref("video-path", "");
                 tab.sliderPref("video-volume", 100, 0, 100, m -> m + "%", f3);
-
-                tab.getSettings().add(new SettingsMenuDialog.SettingsTable.Setting("video-reload") {
-                    @Override
-                    public void add(SettingsMenuDialog.SettingsTable table) {
-                        this.addDesc(table.add(Elem.newButton(title, f2)).minWidth(Math.min(330f, Core.graphics.getWidth() / 1.2f / Scl.scl(1f))).fillX().height(45f).left().padTop(7f).get());
-                        table.row();
-                    }
-                });
-                tab.rebuild();
+                tab.pref(new ButtonSetting("video-reload", f2));
             });
-            //f2.run();
             f1.get(Core.settings.getBool("video-enabled"));
             f3.get(Core.settings.getInt("video-volume"));
         });
@@ -155,6 +146,20 @@ public class MenuVideoMod extends Mod{
             }
             fade = Mathf.clamp(fade - Time.delta / foutTime);
             if(current != null) current.setVolume(fade * volumeMultiplier());
+        }
+    }
+
+    private static class ButtonSetting extends SettingsMenuDialog.SettingsTable.Setting {
+        Runnable run;
+        public ButtonSetting(String name, Runnable run) {
+            super(name);
+            this.run = run;
+        }
+
+        @Override
+        public void add(SettingsMenuDialog.SettingsTable table) {
+            this.addDesc(table.add(Elem.newButton(title, run)).minWidth(Math.min(330f, Core.graphics.getWidth() / 1.2f / Scl.scl(1f))).fillX().height(45f).left().padTop(7f).get());
+            table.row();
         }
     }
 }
