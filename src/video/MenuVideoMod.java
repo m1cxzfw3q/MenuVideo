@@ -6,10 +6,18 @@ import arc.Events;
 import arc.files.Fi;
 import arc.func.Boolc;
 import arc.func.Intc;
+import arc.func.Prov;
 import arc.graphics.g2d.Draw;
 import arc.graphics.g2d.TextureRegion;
+import arc.input.KeyCode;
 import arc.math.Mathf;
+import arc.math.geom.Vec2;
+import arc.scene.Element;
+import arc.scene.event.InputEvent;
+import arc.scene.event.InputListener;
+import arc.scene.event.Touchable;
 import arc.scene.ui.layout.Scl;
+import arc.scene.ui.layout.Table;
 import arc.scene.utils.Elem;
 import arc.util.*;
 import arc.video.FfMpeg;
@@ -21,9 +29,11 @@ import mindustry.core.GameState;
 import mindustry.game.EventType;
 import mindustry.graphics.MenuRenderer;
 import mindustry.mod.Mod;
+import mindustry.ui.Styles;
 import mindustry.ui.dialogs.SettingsMenuDialog;
 
 import java.io.*;
+import java.util.Locale;
 
 public class MenuVideoMod extends Mod{
     boolean loaded = false;
@@ -72,9 +82,11 @@ public class MenuVideoMod extends Mod{
             player = VideoPlayerCreator.createVideoPlayer();
             Vars.control.sound = new VideoSoundControl();
             player.setLooping(true);
-            Vars.ui.settings.addCategory("@settings.video-settings", tab -> {
+            Vars.ui.settings.addCategory("@settings.video-settings", "tools", tab -> {
                 tab.checkPref("video-enabled", false, f1);
-                tab.textPref("video-path", "");
+                tab.pref(new ChoiceSetting("video-path", () -> videoPath.findAll(
+                        f -> f.extension().toLowerCase(Locale.ROOT).matches("^(?:mp4|webm)$")
+                ).map(Fi::name).toArray(String.class)));
                 tab.sliderPref("video-volume", 100, 0, 100, m -> m + "%", f3);
                 tab.pref(new ButtonSetting("video-reload", f2));
             });
@@ -146,6 +158,131 @@ public class MenuVideoMod extends Mod{
             }
             fade = Mathf.clamp(fade - Time.delta / foutTime);
             if(current != null) current.setVolume(fade * volumeMultiplier());
+        }
+    }
+
+    private static class ChoiceSetting extends SettingsMenuDialog.SettingsTable.Setting {
+        String[] values;
+        String def;
+        Prov<String[]> prov;
+
+        private static Table activePopup, activeOverlay;
+        private static Element activeAnchor;
+        private static boolean pendingClose = false;
+
+        public ChoiceSetting(String name, String def, String[] values){
+            super(name);
+            this.def = def;
+            this.values = values;
+            prov = null;
+        }
+
+        public ChoiceSetting(String name, Prov<String[]> prov){
+            super(name);
+            this.def = null;
+            this.values = prov.get();
+            this.prov = prov;
+        }
+
+        @Override
+        public void add(SettingsMenuDialog.SettingsTable table){
+            if(Core.settings.getString(name, null) == null){
+                String defaultVal = def;
+                if(defaultVal == null){
+                    String[] opts = prov != null ? prov.get() : values;
+                    defaultVal = (opts != null && opts.length > 0) ? opts[0] : "";
+                }
+                Core.settings.put(name, defaultVal);
+            }
+
+            Table res = new Table(Styles.black5);
+            res.add(title, Styles.outlineLabel).left().pad(8f);
+            res.button(b -> {
+                b.label(() -> {
+                    String val = Core.settings.getString(name, "");
+                    return (val == null || val.isEmpty()) ? Core.bundle.get("noselect") : val + "  ▾";
+                });
+                b.clicked(() -> showDropdown(b));
+            }, Styles.flatTogglet, () -> {}).size(400, 45).left();
+
+            this.addDesc(table.add(res).left().padTop(4f).get());
+            table.row();
+        }
+
+        /**
+         * 延迟到下一帧执行，避免在事件回调中同步修改 Scene 结构。
+         */
+        private static void closeDropdownDeferred(){
+            if(pendingClose) return;
+            pendingClose = true;
+            Core.app.post(() -> {
+                pendingClose = false;
+                closeDropdownNow();
+            });
+        }
+
+        private static void closeDropdownNow(){
+            if(activePopup != null){
+                // 只有仍然挂在 Scene 上才需要移除
+                if(activePopup.getScene() != null){
+                    activePopup.remove();
+                }
+                activePopup = null;
+            }
+            if(activeOverlay != null){
+                if(activeOverlay.getScene() != null){
+                    activeOverlay.remove();
+                }
+                activeOverlay = null;
+            }
+            activeAnchor = null;
+        }
+
+        private void showDropdown(Element anchor){
+            // 如果已经有打开的下拉，先安排关闭（下一帧生效）
+            if(activePopup != null){
+                closeDropdownDeferred();
+                // 若点的是同一个 anchor，则本次只做关闭，不重新打开
+                if(activeAnchor == anchor) return;
+            }
+
+            String[] opts = prov != null ? prov.get() : values;
+            if(opts == null || opts.length == 0) return;
+
+            // ---- 遮罩 ----
+            Table overlay = new Table();
+            overlay.setFillParent(true);
+            overlay.touchable = Touchable.enabled;
+            overlay.addListener(new InputListener(){
+                @Override
+                public boolean touchDown(InputEvent event, float x, float y, int pointer, KeyCode button){
+                    // 不在当前事件中直接移除自己，而是延迟关闭
+                    closeDropdownDeferred();
+                    return true;
+                }
+            });
+
+            // ---- 选项列表 ----
+            float w = Math.max(220f, anchor.getWidth());
+            Table popup = new Table(Styles.black5);
+            popup.margin(4f);
+            for(String opt : opts){
+                popup.button(opt, Styles.flatTogglet, () -> {
+                    Core.settings.put(name, opt);
+                    closeDropdownDeferred();
+                }).size(w, 42).pad(2f).row();
+            }
+
+            // 先加入 Scene，再设置位置（pack 需要知道布局）
+            Core.scene.add(overlay);
+            Core.scene.add(popup);
+            activePopup = popup;
+            activeOverlay = overlay;
+            activeAnchor = anchor;
+
+            popup.pack();
+            Vec2 pos = anchor.localToStageCoordinates(new Vec2(0, 0));
+            popup.setPosition(pos.x, pos.y - popup.getHeight());
         }
     }
 
