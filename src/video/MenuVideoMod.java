@@ -82,7 +82,7 @@ public class MenuVideoMod extends Mod{
             player = VideoPlayerCreator.createVideoPlayer();
             Vars.control.sound = new VideoSoundControl();
             player.setLooping(true);
-            Vars.ui.settings.addCategory("@settings.video-settings", "tools", tab -> {
+            Vars.ui.settings.addCategory("@settings.video-settings", "menu-video-tools", tab -> {
                 tab.checkPref("video-enabled", false, f1);
                 tab.pref(new ChoiceSetting("video-path", () -> videoPath.findAll(
                         f -> f.extension().toLowerCase(Locale.ROOT).matches("^(?:mp4|webm)$")
