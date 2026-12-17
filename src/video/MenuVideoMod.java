@@ -16,6 +16,9 @@ import arc.scene.Element;
 import arc.scene.event.InputEvent;
 import arc.scene.event.InputListener;
 import arc.scene.event.Touchable;
+import arc.scene.ui.Button;
+import arc.scene.ui.ButtonGroup;
+import arc.scene.ui.TextField;
 import arc.scene.ui.layout.Scl;
 import arc.scene.ui.layout.Table;
 import arc.scene.utils.Elem;
@@ -27,6 +30,8 @@ import mindustry.Vars;
 import mindustry.audio.SoundControl;
 import mindustry.core.GameState;
 import mindustry.game.EventType;
+import mindustry.gen.Icon;
+import mindustry.gen.Iconc;
 import mindustry.graphics.MenuRenderer;
 import mindustry.mod.Mod;
 import mindustry.ui.Styles;
@@ -195,15 +200,18 @@ public class MenuVideoMod extends Mod{
                 Core.settings.put(name, defaultVal);
             }
 
-            Table res = new Table(Styles.black5);
+            Table res = new Table(Styles.grayPanel);
             res.add(title, Styles.outlineLabel).left().pad(8f);
             res.button(b -> {
+                b.background(Styles.grayPanel);
                 b.label(() -> {
                     String val = Core.settings.getString(name, "");
-                    return (val == null || val.isEmpty()) ? Core.bundle.get("noselect") : val + "  ▾";
-                });
+                    return (val == null || val.isEmpty()) ? Core.bundle.get("noselect") : val;
+                }).expandX().left().padLeft(6f);
+                b.imageDraw(() -> b.isChecked() ? Icon.downOpen : Icon.leftOpen).right().padRight(6f);
                 b.clicked(() -> showDropdown(b));
-            }, Styles.flatTogglet, () -> {}).size(400, 45).left();
+                b.margin(0f);
+            }, Styles.squareTogglet, () -> {}).size(400f, 45f).left();
 
             this.addDesc(table.add(res).left().padTop(4f).get());
             table.row();
@@ -239,8 +247,14 @@ public class MenuVideoMod extends Mod{
         }
 
         private void showDropdown(Element anchor){
+            Button but;
+
+            if(anchor instanceof Button tab) but = tab;
+            else but = null;
+
             // 如果已经有打开的下拉，先安排关闭（下一帧生效）
             if(activePopup != null){
+                if(but != null) but.setChecked(false);
                 closeDropdownDeferred();
                 // 若点的是同一个 anchor，则本次只做关闭，不重新打开
                 if(activeAnchor == anchor) return;
@@ -257,6 +271,7 @@ public class MenuVideoMod extends Mod{
                 @Override
                 public boolean touchDown(InputEvent event, float x, float y, int pointer, KeyCode button){
                     // 不在当前事件中直接移除自己，而是延迟关闭
+                    if(but != null) but.setChecked(false);
                     closeDropdownDeferred();
                     return true;
                 }
@@ -264,11 +279,11 @@ public class MenuVideoMod extends Mod{
 
             // ---- 选项列表 ----
             float w = Math.max(220f, anchor.getWidth());
-            Table popup = new Table(Styles.black5);
-            popup.margin(4f);
+            Table popup = new Table(Styles.flatOver);
             for(String opt : opts){
-                popup.button(opt, Styles.flatTogglet, () -> {
+                popup.button(opt, Styles.squareTogglet, () -> {
                     Core.settings.put(name, opt);
+                    if(but != null) but.setChecked(false);
                     closeDropdownDeferred();
                 }).size(w, 42).pad(2f).row();
             }
