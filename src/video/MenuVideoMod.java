@@ -44,6 +44,7 @@ public class MenuVideoMod extends Mod{
     Fi videoPath = Vars.dataDirectory.child("video"), curFi;
     static VideoPlayer player;
     Runnable f2 = () -> {
+        if(Core.settings.getBool("video-enabled")) return;
         String str = Core.settings.getString("video-path");
         if(str == null || str.isEmpty()) return;
         Fi file = videoPath.child(str);
