@@ -11,8 +11,7 @@ author: "[sky]114514[white]"
 main: "video.MenuVideoMod"
 
 #the mod description as seen in the mod dialog
-description: "
-一个可以将主界面背景替换为指定视频的mod
+description: "一个可以将主界面背景替换为指定视频的mod
 "
 
 #the mod version
